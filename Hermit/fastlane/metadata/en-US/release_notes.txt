@@ -1,6 +1,6 @@
 - Optimized for iPhone Duo: unfolded, your sessions sit beside the terminal and the soft keys move to a side rail
 - Add, edit, and delete hosts in Settings
 - Setting up a new device? Copy or AirDrop a host's private key, protected by Face ID
-- More room for the terminal: the keyboard's ^ ∨ ✓ bar is gone, with a new Hide Keyboard button
+- More room for the terminal: the bar above the keyboard is gone, with a new Hide Keyboard button
 - Fixed the first terminal column being cut off
 - Fixed typed private keys being garbled by Smart Punctuation

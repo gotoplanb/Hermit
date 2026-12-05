@@ -84,7 +84,7 @@ struct SettingsView: View {
                 }
             } message: { host in
                 let count = dataStore.sessions(for: host).count
-                let hasKey = KeychainManager.exists(key: host.privateKeyRef)
+                let hasKey = dataStore.hasKey(for: host)
                 let parts = (count > 0 ? ["its \(count) session\(count == 1 ? "" : "s")"] : [])
                     + (hasKey ? ["its private key on this device"] : [])
                 if !parts.isEmpty {
@@ -117,10 +117,11 @@ struct SettingsView: View {
 }
 
 private struct HostRow: View {
+    @Environment(DataStore.self) private var dataStore
     let host: Host
 
     var body: some View {
-        let hasKey = KeychainManager.exists(key: host.privateKeyRef)
+        let hasKey = dataStore.hasKey(for: host)
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(host.displayName)

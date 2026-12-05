@@ -4,6 +4,10 @@ import Foundation
 final class DataStore {
     var hosts: [Host] = []
     var sessions: [Session] = []
+    /// Bumped whenever a private key is saved or removed. Keys live in the Keychain,
+    /// which SwiftUI can't observe; reading this in `hasKey(for:)` makes views that show
+    /// key status refresh when a key changes, even if the host record didn't.
+    private(set) var keyRevision = 0
     var iCloudAvailable: Bool { iCloudURL != nil }
 
     private let localFileURL: URL
@@ -123,7 +127,21 @@ final class DataStore {
         save()
         if !host.privateKeyRef.isEmpty {
             KeychainManager.delete(key: host.privateKeyRef)
+            keyRevision += 1
         }
+    }
+
+    // MARK: - Private keys
+
+    /// Whether this device's Keychain holds the host's private key.
+    func hasKey(for host: Host) -> Bool {
+        _ = keyRevision
+        return KeychainManager.exists(key: host.privateKeyRef)
+    }
+
+    func saveKey(_ data: Data, ref: String) throws {
+        try KeychainManager.save(key: ref, data: data)
+        keyRevision += 1
     }
 
     func host(for session: Session) -> Host? {

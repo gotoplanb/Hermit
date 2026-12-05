@@ -187,7 +187,7 @@ struct HostEditorView: View {
             }
             do {
                 // Keep the trailing newline OpenSSH keys end with.
-                try KeychainManager.save(key: keyRef, data: Data((pem + "\n").utf8))
+                try dataStore.saveKey(Data((pem + "\n").utf8), ref: keyRef)
             } catch {
                 errorMessage = error.localizedDescription
                 return

@@ -40,3 +40,18 @@ struct ModelTests {
         #expect(decoded.tmuxSessionName == nil)
     }
 }
+
+@Suite("Host Editor Tests")
+struct HostEditorTests {
+    @Test func normalizedKeyUndoesSmartDashes() {
+        // What iOS Smart Punctuation makes of a typed "-----BEGIN ... KEY-----".
+        let typed = "\u{2014}\u{2014}-BEGIN OPENSSH PRIVATE KEY\u{2014}\u{2014}-\nb3Bl\n\u{2014}\u{2013}\u{2014}END OPENSSH PRIVATE KEY\u{2014}\u{2014}-\n\n"
+        #expect(HostEditorView.normalizedKey(typed)
+                == "-----BEGIN OPENSSH PRIVATE KEY-----\nb3Bl\n-----END OPENSSH PRIVATE KEY-----")
+    }
+
+    @Test func normalizedKeyLeavesPlainKeysAlone() {
+        let key = "-----BEGIN OPENSSH PRIVATE KEY-----\nabc+/=\n-----END OPENSSH PRIVATE KEY-----"
+        #expect(HostEditorView.normalizedKey(key) == key)
+    }
+}

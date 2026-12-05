@@ -5,10 +5,15 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var settings = AppSettings.load()
     @State private var showingAbout = false
+    @State private var showingNewHost = false
+    @State private var editingHost: Host?
+    @State private var hostPendingDeletion: Host?
 
     var body: some View {
         NavigationStack {
             Form {
+                hostsSection
+
                 Section("Voice Provider") {
                     Picker("Provider", selection: $settings.voiceProvider) {
                         Text("None").tag(VoiceProvider.none)
@@ -34,7 +39,7 @@ struct SettingsView: View {
                     }
 
                     if dataStore.iCloudAvailable {
-                        Text("Your sessions and hosts sync automatically across all devices signed into the same iCloud account.")
+                        Text("Your sessions and hosts sync automatically across all devices signed into the same iCloud account. Private keys stay in each device's Keychain and don't sync.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     } else {
@@ -59,6 +64,80 @@ struct SettingsView: View {
             .sheet(isPresented: $showingAbout) {
                 AboutView()
             }
+            .sheet(isPresented: $showingNewHost) {
+                HostEditorView()
+            }
+            .sheet(item: $editingHost) { host in
+                HostEditorView(host: host)
+            }
+            .confirmationDialog(
+                "Delete \(hostPendingDeletion?.displayName ?? "host")?",
+                isPresented: Binding(
+                    get: { hostPendingDeletion != nil },
+                    set: { if !$0 { hostPendingDeletion = nil } }
+                ),
+                titleVisibility: .visible,
+                presenting: hostPendingDeletion
+            ) { host in
+                Button("Delete Host", role: .destructive) {
+                    dataStore.deleteHost(host)
+                }
+            } message: { host in
+                let count = dataStore.sessions(for: host).count
+                let hasKey = KeychainManager.exists(key: host.privateKeyRef)
+                let parts = (count > 0 ? ["its \(count) session\(count == 1 ? "" : "s")"] : [])
+                    + (hasKey ? ["its private key on this device"] : [])
+                if !parts.isEmpty {
+                    Text("This also removes \(parts.joined(separator: " and ")).")
+                }
+            }
         }
+    }
+
+    private var hostsSection: some View {
+        Section("Hosts") {
+            ForEach(dataStore.hosts) { host in
+                Button { editingHost = host } label: {
+                    HostRow(host: host)
+                }
+                .foregroundStyle(.primary)
+                .swipeActions {
+                    Button("Delete", role: .destructive) {
+                        hostPendingDeletion = host
+                    }
+                }
+            }
+            Button {
+                showingNewHost = true
+            } label: {
+                Label("Add Host", systemImage: "plus")
+            }
+        }
+    }
+}
+
+private struct HostRow: View {
+    let host: Host
+
+    var body: some View {
+        let hasKey = KeychainManager.exists(key: host.privateKeyRef)
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(host.displayName)
+                Text(verbatim: "\(host.username)@\(host.hostname)\(host.port == 22 ? "" : ":\(host.port)")")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                if !hasKey {
+                    Label("No key on this device", systemImage: "key.slash")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
+            }
+            Spacer()
+            Image(systemName: "chevron.right")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.tertiary)
+        }
+        .contentShape(Rectangle())
     }
 }

@@ -37,6 +37,18 @@ enum KeychainManager {
         return data
     }
 
+    /// Whether a key is stored under `key` on this device, without reading it.
+    static func exists(key: String) -> Bool {
+        guard !key.isEmpty else { return false }
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: key,
+            kSecMatchLimit as String: kSecMatchLimitOne,
+        ]
+        return SecItemCopyMatching(query as CFDictionary, nil) == errSecSuccess
+    }
+
     static func delete(key: String) {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,

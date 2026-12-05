@@ -19,7 +19,7 @@
 		4DBAAD9EF51F20C2BEA161E5 /* terminal.html in Resources */ = {isa = PBXBuildFile; fileRef = 6CF469136B8BD7724C12D068 /* terminal.html */; };
 		549209BD9A061593509D3A28 /* HermitApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E1D418BB2D9FB67AE86DC7D /* HermitApp.swift */; };
 		5574F2C1305AE16C0040DC93 /* Citadel in Frameworks */ = {isa = PBXBuildFile; productRef = 37FF97CD4A0BED4117C57BF9 /* Citadel */; };
-		56E185D7340403E3A2698C5B /* NewHostView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C37793D32B81DDE173E82EAD /* NewHostView.swift */; };
+		56E185D7340403E3A2698C5B /* HostEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C37793D32B81DDE173E82EAD /* HostEditorView.swift */; };
 		698EC92E23FFC9F980449B63 /* DataStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B93D8483C507AE268486180F /* DataStoreTests.swift */; };
 		6B878949F84012546095F751 /* SessionListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2435F9E8A183D6150175307 /* SessionListView.swift */; };
 		8289A071E829C23F907E366D /* KeychainManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 671A41A0D0B1223FFFAE7AE1 /* KeychainManager.swift */; };
@@ -68,7 +68,7 @@
 		B245735556D145C235EC2451 /* DataStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataStore.swift; sourceTree = "<group>"; };
 		B8355DD80EFA5F9636D1EC3C /* TerminalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalView.swift; sourceTree = "<group>"; };
 		B93D8483C507AE268486180F /* DataStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataStoreTests.swift; sourceTree = "<group>"; };
-		C37793D32B81DDE173E82EAD /* NewHostView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewHostView.swift; sourceTree = "<group>"; };
+		C37793D32B81DDE173E82EAD /* HostEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostEditorView.swift; sourceTree = "<group>"; };
 		CD59E0EB71DC1D5B631D2753 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		CE29BE284D8E7CDFA377A125 /* Hermit.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Hermit.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D5E6F708192A3B4C5D6E7F80 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
@@ -178,7 +178,7 @@
 			children = (
 				F2435F9E8A183D6150175307 /* SessionListView.swift */,
 				8D4E3F8BA81DD11469FAE479 /* NewSessionView.swift */,
-				C37793D32B81DDE173E82EAD /* NewHostView.swift */,
+				C37793D32B81DDE173E82EAD /* HostEditorView.swift */,
 				B8355DD80EFA5F9636D1EC3C /* TerminalView.swift */,
 				9DEAE89058FED6E1760B2389 /* VoiceInputModal.swift */,
 				CD59E0EB71DC1D5B631D2753 /* SettingsView.swift */,
@@ -327,7 +327,7 @@
 				4A827C5B6082616D84719E1E /* SuperWhisperProvider.swift in Sources */,
 				6B878949F84012546095F751 /* SessionListView.swift in Sources */,
 				23E6FFF7CBAA7AABAE61BD6D /* NewSessionView.swift in Sources */,
-				56E185D7340403E3A2698C5B /* NewHostView.swift in Sources */,
+				56E185D7340403E3A2698C5B /* HostEditorView.swift in Sources */,
 				1A3452C0EDC26F073FA821D8 /* TerminalView.swift in Sources */,
 				B80371DE1CA43395E2B4C53B /* VoiceInputModal.swift in Sources */,
 				9427E70309498CDBF08B3846 /* SettingsView.swift in Sources */,

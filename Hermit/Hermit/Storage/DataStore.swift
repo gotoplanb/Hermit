@@ -110,10 +110,20 @@ final class DataStore {
         save()
     }
 
+    func updateHost(_ host: Host) {
+        guard let index = hosts.firstIndex(where: { $0.id == host.id }) else { return }
+        hosts[index] = host
+        save()
+    }
+
+    /// Removes the host, its sessions, and this device's copy of its private key.
     func deleteHost(_ host: Host) {
         sessions.removeAll { $0.hostID == host.id }
         hosts.removeAll { $0.id == host.id }
         save()
+        if !host.privateKeyRef.isEmpty {
+            KeychainManager.delete(key: host.privateKeyRef)
+        }
     }
 
     func host(for session: Session) -> Host? {

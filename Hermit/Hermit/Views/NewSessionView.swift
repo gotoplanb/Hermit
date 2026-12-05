@@ -59,7 +59,7 @@ struct NewSessionView: View {
                 }
             }
             .sheet(isPresented: $showingNewHost) {
-                NewHostView { newHost in
+                HostEditorView { newHost in
                     selectedHostID = newHost.id
                 }
             }

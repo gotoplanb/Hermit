@@ -1,4 +1,6 @@
+import LocalAuthentication
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Creates a new host, or edits an existing one when `host` is given.
 ///
@@ -19,6 +21,9 @@ struct HostEditorView: View {
     @State private var username: String
     @State private var privateKeyPEM = ""
     @State private var errorMessage: String?
+    /// The saved key, once unlocked with Face ID / passcode for copying or sharing.
+    @State private var unlockedKey: String?
+    @State private var didCopyKey = false
     private let hasSavedKey: Bool
 
     init(host: Host? = nil, onSaved: ((Host) -> Void)? = nil) {
@@ -73,6 +78,10 @@ struct HostEditorView: View {
                     Text(keyFooter)
                 }
 
+                if isEditing && hasSavedKey {
+                    exportSection
+                }
+
                 if let error = errorMessage {
                     Section {
                         Text(error)
@@ -91,6 +100,65 @@ struct HostEditorView: View {
                         .disabled(!canSave)
                 }
             }
+        }
+    }
+
+    /// Copy or share (e.g. AirDrop) the saved key to set the host up on another device —
+    /// keys don't sync. Locked behind Face ID / passcode.
+    @ViewBuilder private var exportSection: some View {
+        Section {
+            if let unlockedKey {
+                Button {
+                    // Universal Clipboard carries this to your other devices; it
+                    // expires so the key doesn't linger on the pasteboard.
+                    UIPasteboard.general.setItems(
+                        [[UTType.plainText.identifier: unlockedKey]],
+                        options: [.expirationDate: Date().addingTimeInterval(120)]
+                    )
+                    didCopyKey = true
+                } label: {
+                    Label(didCopyKey ? "Copied — clears in 2 minutes" : "Copy Key",
+                          systemImage: didCopyKey ? "checkmark" : "doc.on.doc")
+                }
+                ShareLink(item: unlockedKey, preview: SharePreview("\(displayName) private key")) {
+                    Label("Share Key…", systemImage: "square.and.arrow.up")
+                }
+            } else {
+                Button {
+                    Task { await unlockKey() }
+                } label: {
+                    Label("Copy or Share Key…", systemImage: "key")
+                }
+            }
+        } footer: {
+            Text("To use this host on another device, copy the key (Universal Clipboard) or AirDrop it, then paste it into this host's key field there.")
+        }
+    }
+
+    private func unlockKey() async {
+        guard let existingHost else { return }
+        let context = LAContext()
+        var policyError: NSError?
+        if context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &policyError) {
+            do {
+                guard try await context.evaluatePolicy(
+                    .deviceOwnerAuthentication,
+                    localizedReason: "Unlock the private key for \(existingHost.displayName)"
+                ) else { return }
+            } catch {
+                return // Cancelled or failed: stay locked.
+            }
+        } else if (policyError as? LAError)?.code != .passcodeNotSet {
+            errorMessage = policyError?.localizedDescription ?? "Couldn't verify your identity."
+            return
+        }
+        // With no passcode set there's nothing to verify against, and the device
+        // can already use the key — so allow it rather than locking the user out.
+        do {
+            let data = try KeychainManager.load(key: existingHost.privateKeyRef)
+            unlockedKey = String(decoding: data, as: UTF8.self)
+        } catch {
+            errorMessage = error.localizedDescription
         }
     }
 

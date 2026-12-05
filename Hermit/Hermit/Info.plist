@@ -39,6 +39,8 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Hermit uses Face ID to unlock a saved private key so you can copy or share it.</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>superwhisper</string>

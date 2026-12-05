@@ -1,5 +1,7 @@
 default_platform(:ios)
 
+APP_IDENTIFIER = "com.zeromissionllc.hermit"
+
 platform :ios do
   before_all do
     setup_ci if ENV["CI"]
@@ -7,74 +9,111 @@ platform :ios do
 
   desc "Build and upload to TestFlight"
   lane :beta do
-    api_key = app_store_connect_api_key(
-      key_id: ENV["APP_STORE_CONNECT_KEY_ID"],
-      issuer_id: ENV["APP_STORE_CONNECT_ISSUER_ID"],
-      key_content: ENV["APP_STORE_CONNECT_API_KEY"],
-      is_key_content_base64: true,
-    )
+    api_key = asc_api_key
+    build_number = build_signed_ipa
 
-    build_number = Time.now.strftime("%Y%m%d%H%M")
-    increment_build_number(
-      xcodeproj: "Hermit.xcodeproj",
-      build_number: build_number,
-    )
-
-    build_app(
-      project: "Hermit.xcodeproj",
-      scheme: "Hermit",
-      export_method: "app-store",
-      clean: true,
-      xcargs: "-allowProvisioningUpdates DEVELOPMENT_TEAM=#{ENV['TEAM_ID']}",
-      export_options: {
-        provisioningProfiles: {
-          "com.zeromissionllc.hermit" => "Hermit App Store",
-        },
-      },
-    )
-
-    upload_to_testflight(
-      api_key: api_key,
-      skip_waiting_for_build_processing: true,
-    )
+    tolerate_spurious_upload_error do
+      upload_to_testflight(
+        api_key: api_key,
+        skip_waiting_for_build_processing: true,
+      )
+    end
+    UI.success("Uploaded build #{build_number} to TestFlight")
   end
 
-  desc "Build and submit for App Store review"
+  desc "Build, upload, and submit for App Store review (manual release)"
   lane :release do
-    api_key = app_store_connect_api_key(
-      key_id: ENV["APP_STORE_CONNECT_KEY_ID"],
-      issuer_id: ENV["APP_STORE_CONNECT_ISSUER_ID"],
-      key_content: ENV["APP_STORE_CONNECT_API_KEY"],
-      is_key_content_base64: true,
-    )
+    api_key = asc_api_key
+    version = get_version_number(xcodeproj: "Hermit.xcodeproj", target: "Hermit")
+    build_number = build_signed_ipa
 
-    build_number = Time.now.strftime("%Y%m%d%H%M")
-    increment_build_number(
-      xcodeproj: "Hermit.xcodeproj",
-      build_number: build_number,
-    )
+    # Upload the binary on its own: if it is folded into the submission step, the
+    # spurious upload error below aborts the lane before anything is submitted.
+    tolerate_spurious_upload_error do
+      upload_to_app_store(
+        api_key: api_key,
+        skip_metadata: true,
+        skip_screenshots: true,
+        submit_for_review: false,
+        force: true,
+        run_precheck_before_submit: false,
+      )
+    end
 
-    build_app(
-      project: "Hermit.xcodeproj",
-      scheme: "Hermit",
-      export_method: "app-store",
-      clean: true,
-      xcargs: "-allowProvisioningUpdates DEVELOPMENT_TEAM=#{ENV['TEAM_ID']}",
-      export_options: {
-        provisioningProfiles: {
-          "com.zeromissionllc.hermit" => "Hermit App Store",
-        },
-      },
-    )
+    # Proves the upload really landed, and the build must be processed before it
+    # can be submitted.
+    wait_for_processed_build(version: version, build_number: build_number)
 
     upload_to_app_store(
       api_key: api_key,
+      app_version: version,
+      build_number: build_number,
+      skip_binary_upload: true,
       skip_metadata: false,
       skip_screenshots: true,
       submit_for_review: true,
       automatic_release: false,
       force: true,
       precheck_include_in_app_purchases: false,
+    )
+  end
+
+  # MARK: - Helpers
+
+  def asc_api_key
+    app_store_connect_api_key(
+      key_id: ENV["APP_STORE_CONNECT_KEY_ID"],
+      issuer_id: ENV["APP_STORE_CONNECT_ISSUER_ID"],
+      key_content: ENV["APP_STORE_CONNECT_API_KEY"],
+      is_key_content_base64: true,
+    )
+  end
+
+  # Stamps a timestamp build number, then builds and signs the App Store ipa.
+  # Returns the build number.
+  def build_signed_ipa
+    build_number = Time.now.strftime("%Y%m%d%H%M")
+    increment_build_number(
+      xcodeproj: "Hermit.xcodeproj",
+      build_number: build_number,
+    )
+
+    build_app(
+      project: "Hermit.xcodeproj",
+      scheme: "Hermit",
+      export_method: "app-store",
+      clean: true,
+      xcargs: "-allowProvisioningUpdates DEVELOPMENT_TEAM=#{ENV['TEAM_ID']}",
+      export_options: {
+        provisioningProfiles: {
+          APP_IDENTIFIER => "Hermit App Store",
+        },
+      },
+    )
+    build_number
+  end
+
+  # Since Xcode 27, altool prints "UPLOAD SUCCEEDED" and then exits non-zero with
+  # "Failed to create URL for 'CDUploaderStateInfoResumeFilePath'", which fastlane
+  # reports as a failed upload. That error is noise; anything else still fails.
+  def tolerate_spurious_upload_error
+    yield
+  rescue => e
+    raise unless e.message.include?("CDUploaderStateInfoResumeFilePath")
+    UI.important("Ignoring altool's spurious resume-file error; the upload itself succeeded.")
+  end
+
+  def wait_for_processed_build(version:, build_number:)
+    app = Spaceship::ConnectAPI::App.find(APP_IDENTIFIER)
+    UI.user_error!("App #{APP_IDENTIFIER} not found in App Store Connect") unless app
+    FastlaneCore::BuildWatcher.wait_for_build_processing_to_be_complete(
+      app_id: app.id,
+      platform: "IOS",
+      app_version: version,
+      build_version: build_number,
+      poll_interval: 30,
+      timeout_duration: 45 * 60,
+      return_spaceship_testflight_build: false,
     )
   end
 end

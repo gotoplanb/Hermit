@@ -31,17 +31,25 @@ struct VoiceInputModal: View {
             .navigationTitle("Voice Input")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                // On a device with a vertical bar (the folded iPhone Duo's side strip),
+                // Cancel and Send live there, beside the status icons, instead of in a
+                // top bar that a long dictation scrolls out of reach. Elsewhere they
+                // stay in the top bar as usual. Icons, since the strip's round buttons
+                // are too narrow for "Cancel"; VoiceOver still reads the titles.
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel", systemImage: "xmark") { dismiss() }
                 }
+                .preferringVerticalBar()
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Send") {
+                    Button("Send", systemImage: "arrow.up") {
                         onSend(text)
                         dismiss()
                     }
                     .disabled(text.isEmpty)
                 }
+                .preferringVerticalBar()
             }
+            .keepingNavigationBarVisible()
             .onAppear {
                 isFocused = true
             }

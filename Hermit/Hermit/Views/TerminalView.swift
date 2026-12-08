@@ -66,32 +66,39 @@ struct TerminalView: View {
             ToolbarItem(placement: .principal) {
                 connectionIndicator
             }
-            ToolbarItem(placement: .topBarTrailing) {
-                HStack(spacing: 12) {
-                    if isKeyboardVisible {
-                        Button {
-                            webViewStore.dismissKeyboard()
-                        } label: {
-                            Image(systemName: "keyboard.chevron.compact.down")
-                        }
-                        .accessibilityLabel("Hide keyboard")
-                    }
+            // Separate items (not one HStack) so that on the folded Duo they stack in
+            // the side strip, giving the terminal the rows the top bar's buttons took.
+            if isKeyboardVisible {
+                ToolbarItem(placement: .topBarTrailing) {
                     Button {
-                        withAnimation(.easeInOut(duration: 0.15)) {
-                            activeRibbonIndex = (activeRibbonIndex + 1) % totalRibbonCount
-                        }
+                        webViewStore.dismissKeyboard()
                     } label: {
-                        Image(systemName: "rectangle.stack")
+                        Image(systemName: "keyboard.chevron.compact.down")
                     }
-                    .accessibilityLabel(isOnCopyRibbon ? "Switch ribbon: Copy" : "Switch ribbon: \(activeRibbon.name)")
-                    Button {
-                        showingSnippets = true
-                    } label: {
-                        Image(systemName: "list.bullet.rectangle")
-                    }
-                    .accessibilityLabel("Snippets")
+                    .accessibilityLabel("Hide keyboard")
                 }
+                .preferringVerticalBar()
             }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.15)) {
+                        activeRibbonIndex = (activeRibbonIndex + 1) % totalRibbonCount
+                    }
+                } label: {
+                    Image(systemName: "rectangle.stack")
+                }
+                .accessibilityLabel(isOnCopyRibbon ? "Switch ribbon: Copy" : "Switch ribbon: \(activeRibbon.name)")
+            }
+            .preferringVerticalBar()
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    showingSnippets = true
+                } label: {
+                    Image(systemName: "list.bullet.rectangle")
+                }
+                .accessibilityLabel("Snippets")
+            }
+            .preferringVerticalBar()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
             isKeyboardVisible = true
